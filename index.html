@@ -1,182 +1,369 @@
-https://drive.google.com/file/d/14Wnnp5oYecyIUMl9Jtb2Acj3WmZd_388/view?usp=sharing
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Sidebar with Dark/Light Theme</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Task Sidebar with Collapsible Tasks</title>
   <style>
+    /* Theme variables */
     :root {
-      --sidebar-bg: #ffffff;
-      --sidebar-text: #222;
-      --sidebar-hover: #ddd;
-      --body-bg: #f9f9f9;
+      --bg-main: #111;
+      --bg-sidebar: #0a0a0a;
+      --bg-hover: #222;
+      --bg-active: #333;
+      --text-color: #fff;
+      --subtext-color: #aaa;
+      --input-bg: #111;
+      --highlight: #00bfff;
     }
 
-    body.dark {
-      --sidebar-bg: #1e1e1e;
-      --sidebar-text: #f0f0f0;
-      --sidebar-hover: #333;
-      --body-bg: #121212;
+    body.light {
+      --bg-main: #f5f5f5;
+      --bg-sidebar: #e0e0e0;
+      --bg-hover: #d5d5d5;
+      --bg-active: #c0c0c0;
+      --text-color: #111;
+      --subtext-color: #444;
+      --input-bg: #ddd;
+      --highlight: #0077cc;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Inter", sans-serif;
+      transition: background 0.3s, color 0.3s;
     }
 
     body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: var(--body-bg);
-      color: var(--sidebar-text);
-      transition: background 0.3s ease, color 0.3s ease;
+      background: var(--bg-main);
+      color: var(--text-color);
       display: flex;
+      height: 100vh;
+      position: relative;
     }
 
     /* Sidebar */
     .sidebar {
-      position: fixed;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 220px;
-      background: var(--sidebar-bg);
-      color: var(--sidebar-text);
+      width: 60px;
+      background: var(--bg-sidebar);
       display: flex;
       flex-direction: column;
-      padding-top: 1rem;
-      transition: width 0.3s ease, background 0.3s ease, color 0.3s ease;
-      overflow: hidden;
+      justify-content: space-between;
+      padding: 10px 0;
     }
 
-    .sidebar.collapsed {
-      width: 70px;
-    }
-
-    .sidebar ul {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      flex: 1;
-    }
-
-    .sidebar li {
+    .sidebar-icons,
+    .sidebar-footer {
       display: flex;
+      flex-direction: column;
+      gap: 20px;
       align-items: center;
-      padding: 12px 16px;
+    }
+
+    .sidebar .icon {
+      background: none;
+      border: none;
       cursor: pointer;
-      transition: background 0.2s;
+      padding: 10px;
+      border-radius: 10px;
+      transition: background 0.3s;
     }
 
-    .sidebar li:hover {
-      background: var(--sidebar-hover);
+    .sidebar .icon:hover {
+      background: var(--bg-hover);
     }
 
-    .sidebar li span {
-      margin-left: 10px;
-      white-space: nowrap;
-      transition: opacity 0.3s ease;
+    .sidebar .icon.active {
+      background: var(--bg-active);
     }
 
-    .sidebar.collapsed li span {
+    .sidebar img {
+      width: 22px;
+      height: 22px;
+      filter: invert(100%);
+    }
+    body.light .sidebar img {
+      filter: invert(0%);
+    }
+
+    /* Tasks panel */
+    .tasks-panel {
+      width: 300px;
+      background: var(--bg-main);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      border-radius: 0 15px 15px 0;
+      position: relative;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .tasks-panel.hidden {
+      transform: translateX(-100%);
       opacity: 0;
       pointer-events: none;
     }
 
-    /* Toggle button */
-    .toggle-btn {
-      cursor: pointer;
-      padding: 12px 16px;
-      border: none;
-      background: none;
-      color: inherit;
-      font-size: 18px;
-      text-align: left;
+    .panel-header h2 {
+      font-size: 22px;
+      font-weight: bold;
     }
 
-    /* Theme switch */
-    .theme-switch {
-      padding: 12px 16px;
-      border-top: 1px solid var(--sidebar-hover);
+    /* Tasks toggle button (outside panel) */
+    .tasks-toggle {
+      position: absolute;
+      left: 60px; /* just after sidebar */
+      top: 20px;
+      font-size: 16px;
+      border: none;
+      cursor: pointer;
+      background: var(--bg-hover);
+      color: var(--text-color);
+      border-radius: 6px;
+      padding: 4px 6px;
+      transition: background 0.3s;
+      z-index: 1000;
+    }
+    .tasks-toggle:hover {
+      background: var(--bg-active);
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 10px 15px;
+      border-radius: 10px;
+      border: none;
+      outline: none;
+      background: var(--input-bg);
+      color: var(--text-color);
+      font-size: 14px;
+    }
+
+    .section h3 {
+      font-size: 14px;
+      color: var(--subtext-color);
+      margin-bottom: 10px;
       cursor: pointer;
       display: flex;
+      justify-content: space-between;
       align-items: center;
+    }
+
+    .section h3 .arrow {
+      transition: transform 0.3s;
+    }
+
+    .section ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .section ul.collapsed {
+      display: none;
+    }
+
+    .section li {
       font-size: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+      color: var(--text-color);
+      transition: color 0.3s;
     }
 
-    .theme-switch span {
-      margin-left: 10px;
+    .section li:hover {
+      color: var(--highlight);
     }
 
-    /* Content area */
-    .content {
-      margin-left: 220px;
-      padding: 20px;
-      flex: 1;
-      transition: margin-left 0.3s ease;
+    .li-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
     }
 
-    .sidebar.collapsed ~ .content {
-      margin-left: 70px;
+    .li-header .li-icon {
+      font-size: 18px;
     }
 
-    /* Responsive */
-    @media (max-width: 768px) {
-      .sidebar {
-        position: fixed;
-        height: 100%;
-        transform: translateX(-100%);
-        width: 220px;
-      }
-      .sidebar.active {
-        transform: translateX(0);
-      }
-      .sidebar.collapsed {
-        width: 220px; /* Keep full width in mobile */
-      }
-      .content {
-        margin-left: 0;
-      }
+    .li-header .arrow {
+      margin-left: auto;
+      transition: transform 0.3s;
+    }
+
+    .subtasks {
+      list-style: none;
+      padding-left: 25px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--subtext-color);
+    }
+
+    .subtasks.collapsed {
+      display: none;
+    }
+
+    /* Theme switcher */
+    .theme-toggle {
+      font-size: 14px;
+      padding: 6px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: var(--bg-hover);
+      color: var(--text-color);
+    }
+    .theme-toggle:hover {
+      background: var(--bg-active);
     }
   </style>
 </head>
 <body>
-  <nav class="sidebar">
-    <button class="toggle-btn">☰</button>
-    <ul>
-      <li>🏠 <span>Home</span></li>
-      <li>📄 <span>Documents</span></li>
-      <li>📊 <span>Reports</span></li>
-      <li>⚙️ <span>Settings</span></li>
-    </ul>
-    <div class="theme-switch">🌙 <span>Dark/Light</span></div>
-  </nav>
+  <div class="sidebar">
+    <div class="sidebar-icons">
+      <button class="icon active">
+        <img src="https://img.icons8.com/material-outlined/24/ffffff/view-file.png" alt="tasks">
+      </button>
+      <button class="icon">
+        <img src="https://img.icons8.com/material-outlined/24/ffffff/calendar.png" alt="calendar">
+      </button>
+      <button class="icon">
+        <img src="https://img.icons8.com/material-outlined/24/ffffff/todo-list.png" alt="list">
+      </button>
+    </div>
+    <div class="sidebar-footer">
+      <button class="icon">
+        <img src="https://img.icons8.com/material-outlined/24/ffffff/settings.png" alt="settings">
+      </button>
+      <button class="icon">
+        <img src="https://img.icons8.com/material-outlined/24/ffffff/user.png" alt="user">
+      </button>
+      <button class="theme-toggle" id="themeBtn">🌙</button>
+    </div>
+  </div>
 
-  <div class="content">
-    <h1>Welcome!</h1>
-    <p>This is the main content area. Sidebar with transitions, responsive design, and theme switcher is implemented.</p>
+  <!-- Toggle is OUTSIDE the panel -->
+  <button class="tasks-toggle" id="tasksToggle">◂</button>
+
+  <div class="tasks-panel" id="tasksPanel">
+    <div class="panel-header">
+      <h2>Tasks</h2>
+    </div>
+
+    <div class="search-box">
+      <input type="text" placeholder="Search...">
+    </div>
+
+    <div class="section">
+      <h3>Quick Actions <span class="arrow">▸</span></h3>
+      <ul>
+        <li><span class="li-icon">➕</span> New task</li>
+        <li><span class="li-icon">⚲</span> Filter tasks</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h3>My Tasks <span class="arrow">▸</span></h3>
+      <ul>
+        <li>
+          <div class="li-header">
+            <span class="li-icon">⏰</span> Due today 
+            <span class="arrow">▸</span>
+          </div>
+          <ul class="subtasks collapsed">
+            <li>Meeting with client</li>
+            <li>Submit report</li>
+          </ul>
+        </li>
+        <li>
+          <div class="li-header">
+            <span class="li-icon">🕑</span> In progress 
+            <span class="arrow">▸</span>
+          </div>
+          <ul class="subtasks collapsed">
+            <li>Design homepage</li>
+            <li>Fix login bug</li>
+          </ul>
+        </li>
+        <li>
+          <div class="li-header">
+            <span class="li-icon">✔</span> Completed 
+            <span class="arrow">▸</span>
+          </div>
+          <ul class="subtasks collapsed">
+            <li>Update documentation</li>
+            <li>Deploy staging</li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <h3>Other <span class="arrow">▸</span></h3>
+      <ul>
+        <li>
+          <div class="li-header">
+            <span class="li-icon">⚑</span> Priority tasks 
+            <span class="arrow">▸</span>
+          </div>
+          <ul class="subtasks collapsed">
+            <li>Prepare presentation</li>
+            <li>Refactor code</li>
+          </ul>
+        </li>
+        <li><span class="li-icon">🗂</span> Archived</li>
+      </ul>
+    </div>
   </div>
 
   <script>
-    const sidebar = document.querySelector(".sidebar");
-    const toggleBtn = document.querySelector(".toggle-btn");
-    const themeSwitch = document.querySelector(".theme-switch");
-
-    // Toggle sidebar collapse (desktop) or open/close (mobile)
-    toggleBtn.addEventListener("click", () => {
-      if (window.innerWidth <= 768) {
-        sidebar.classList.toggle("active");
-      } else {
-        sidebar.classList.toggle("collapsed");
-      }
+    // Expand/collapse sections
+    document.querySelectorAll(".section h3").forEach(header => {
+      header.addEventListener("click", () => {
+        const ul = header.nextElementSibling;
+        const arrow = header.querySelector(".arrow");
+        ul.classList.toggle("collapsed");
+        arrow.style.transform = ul.classList.contains("collapsed")
+          ? "rotate(0deg)"
+          : "rotate(90deg)";
+      });
     });
 
-    // Dark/Light theme switch
-    themeSwitch.addEventListener("click", () => {
-      document.body.classList.toggle("dark");
+    // Collapsible task items
+    document.querySelectorAll(".li-header").forEach(header => {
+      header.addEventListener("click", () => {
+        const subtasks = header.nextElementSibling;
+        const arrow = header.querySelector(".arrow");
+        subtasks.classList.toggle("collapsed");
+        arrow.style.transform = subtasks.classList.contains("collapsed")
+          ? "rotate(0deg)"
+          : "rotate(90deg)";
+      });
     });
 
-    // Close sidebar on resize to mobile
-    window.addEventListener("resize", () => {
-      if (window.innerWidth <= 768) {
-        sidebar.classList.remove("collapsed");
-      }
+    // Theme toggle
+    const themeBtn = document.getElementById("themeBtn");
+    themeBtn.addEventListener("click", () => {
+      document.body.classList.toggle("light");
+      themeBtn.textContent = document.body.classList.contains("light") ? "☀️" : "🌙";
+    });
+
+    // Tasks panel toggle
+    const tasksToggle = document.getElementById("tasksToggle");
+    const tasksPanel = document.getElementById("tasksPanel");
+
+    tasksToggle.addEventListener("click", () => {
+      tasksPanel.classList.toggle("hidden");
+      tasksToggle.textContent = tasksPanel.classList.contains("hidden") ? "▸" : "◂";
     });
   </script>
 </body>
